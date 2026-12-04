@@ -12,8 +12,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   RefreshCwIcon,
-  Volume2Icon,
-  VolumeXIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -32,7 +30,6 @@ import { Button } from '../ui/button';
 const AUTO_ROTATE_MS = 15_000;
 const LIVE_REFETCH_MS = 30_000;
 const ALERT_SOUND_REPEAT_MS = 1_600;
-const ALERT_SOUND_MUTED_KEY = 'dashboard.alertSoundMuted';
 
 const SHIFT_NAME = {
   '1': 'Pagi',
@@ -62,24 +59,6 @@ type AlertGroup = {
 
 function itemKey(item: Pick<AlertItem, 'section' | 'line' | 'shift'>) {
   return `${item.section}|${item.line}|${item.shift}`;
-}
-
-function readSoundMuted(): boolean {
-  if (typeof window === 'undefined') return false;
-
-  try {
-    return window.localStorage.getItem(ALERT_SOUND_MUTED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeSoundMuted(muted: boolean): void {
-  try {
-    window.localStorage.setItem(ALERT_SOUND_MUTED_KEY, muted ? '1' : '0');
-  } catch {
-    // localStorage bisa diblokir di mode privat.
-  }
 }
 
 function getDialogPageSize(): number {
@@ -145,7 +124,6 @@ export default function MissingOutputAlert({
   const [page, setPage] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-  const [isMuted, setIsMuted] = useState(readSoundMuted);
 
   // Satu item = satu style pada satu line. Line dengan banyak style dipecah
   // agar tidak memaksa dialog memanjang ke bawah. Jam yang dianggap selesai
@@ -261,7 +239,7 @@ export default function MissingOutputAlert({
   }, []);
 
   useEffect(() => {
-    if (!open || isMuted) return;
+    if (!open) return;
 
     let cancelled = false;
 
@@ -280,23 +258,11 @@ export default function MissingOutputAlert({
       window.clearInterval(interval);
       stopAlertSound();
     };
-  }, [isMuted, open]);
+  }, [open]);
 
   const goToPage = (nextPage: number) => {
     if (pageCount <= 1) return;
     setPage((nextPage + pageCount) % pageCount);
-  };
-
-  const toggleSound = async () => {
-    const nextMuted = !isMuted;
-
-    setIsMuted(nextMuted);
-    writeSoundMuted(nextMuted);
-
-    if (!nextMuted) {
-      await unlockAlertSound();
-      playAlertSound();
-    }
   };
 
   return (
@@ -403,28 +369,6 @@ export default function MissingOutputAlert({
                   <ChevronRightIcon />
                 </Button>
               </div>
-
-              {/* <div className="flex items-center gap-1">
-                {Array.from({ length: pageCount }, (_, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => goToPage(index)}
-                    aria-label={`Ke halaman ${index + 1}`}
-                    aria-current={index === safePage ? 'page' : undefined}
-                    className="flex size-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span
-                      className={cn(
-                        'size-2 rounded-full transition-colors',
-                        index === safePage
-                          ? 'bg-primary'
-                          : 'bg-muted-foreground/30 hover:bg-muted-foreground/60',
-                      )}
-                    />
-                  </button>
-                ))}
-              </div> */}
             </div>
           )}
 
@@ -434,19 +378,6 @@ export default function MissingOutputAlert({
           </p>
 
           <AlertDialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => void toggleSound()}
-              aria-label={
-                isMuted ? 'Aktifkan suara alert' : 'Matikan suara alert'
-              }
-              aria-pressed={!isMuted}
-              title={isMuted ? 'Aktifkan suara alert' : 'Matikan suara alert'}
-            >
-              {isMuted ? <VolumeXIcon /> : <Volume2Icon />}
-            </Button>
             <Button
               variant="outline"
               onClick={() => refetch()}
