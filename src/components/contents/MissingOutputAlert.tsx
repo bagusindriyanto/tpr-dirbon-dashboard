@@ -1,4 +1,4 @@
-import { useGetDashboardData } from '@/api/getData';
+import { useGetDashboardData } from '@/api/getDashboardData';
 import {
   playAlertSound,
   stopAlertSound,
@@ -16,7 +16,6 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertDialog,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -373,8 +372,8 @@ export default function MissingOutputAlert({
           )}
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Jam di atas sudah melewati toleransi. Popup akan muncul kembali jika
-            ada output baru yang belum diisi.
+            Jam di atas sudah melewati toleransi. Mohon untuk segera mengisi
+            output atau problem agar popup segera tertutup.
           </p>
 
           <AlertDialogFooter>
@@ -389,7 +388,6 @@ export default function MissingOutputAlert({
               />
               Refresh data
             </Button>
-            <AlertDialogCancel variant="secondary">Tutup</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       )}
