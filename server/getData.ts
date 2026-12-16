@@ -4,6 +4,7 @@ const ACTUAL_COLUMN_ALIASES = {
   hour: ['jam ke'],
   line: ['line'],
   style: ['grup style'],
+  prcs: ['prc'],
   parts: ['part'],
   output: ['actual output jam'],
   repair: ['repair'],
@@ -23,7 +24,8 @@ const TARGET_COLUMN_ALIASES = {
   shift: ['shift'],
   line: ['line'],
   style: ['grup style'],
-  part: ['part'],
+  prcs: ['prc'],
+  parts: ['part'],
   target: ['target komitmen hari'],
   totalWorkingHour: ['jk'],
   operator: ['helper line'],
@@ -78,14 +80,9 @@ function createPartReferenceKey(
   line: string,
   shift: Shift,
   style: string,
-  part: string,
+  prcs: string,
 ): string {
-  return JSON.stringify([date, line, shift, style, part]);
-}
-
-function normalizePart(value: CellValue): string {
-  const part = toString(value);
-  return part === '-' ? '' : part;
+  return JSON.stringify([date, line, shift, style, prcs]);
 }
 
 /** JK/MP pada beberapa baris target yang sama harus konsisten. */
@@ -129,16 +126,9 @@ function readActualOutputs(data: CellValue[][]): ActualOutput[] {
 
   const headers = data[0].map(normalizeSheetHeader);
   const columns = buildColumnMap(headers, ACTUAL_COLUMN_ALIASES);
-  const requiredColumns = [
-    'date',
-    'shift',
-    'hour',
-    'line',
-    'style',
-    'output',
-    'repair',
-    'reject',
-  ] as const;
+  const requiredColumns = Object.keys(
+    ACTUAL_COLUMN_ALIASES,
+  ) as (keyof typeof ACTUAL_COLUMN_ALIASES)[];
   const missingColumns = requiredColumns.filter((key) => columns[key] < 0);
 
   if (missingColumns.length > 0) {
@@ -155,7 +145,7 @@ function readActualOutputs(data: CellValue[][]): ActualOutput[] {
     const line = toString(row[columns.line]);
     const shift = toString(row[columns.shift]) as Shift;
 
-    if (!date || !line || line === '-') continue;
+    if (!date || !line) continue;
     if (shift !== '1' && shift !== '2') continue;
 
     const hour = toNumberOrZero(row[columns.hour]);
@@ -163,17 +153,19 @@ function readActualOutputs(data: CellValue[][]): ActualOutput[] {
       continue;
 
     const style = toString(row[columns.style]);
-    if (!style || style === '-') continue;
+    if (!style) continue;
 
     // Part adalah bagian identity target/actual. Kolomnya opsional agar sheet
     // lama tetap bisa dibaca.
-    const parts = columns.parts >= 0 ? normalizePart(row[columns.parts]) : '';
+    const prcs = toString(row[columns.prcs]);
+    const parts = toString(row[columns.parts]);
 
     rows.push({
       date,
       shift,
       line,
       style,
+      prcs,
       parts,
       operator: '-',
       hour,
@@ -231,7 +223,9 @@ function readWipReferences(data: CellValue[][]): Map<string, number> {
 
   const headers = data[0].map(normalizeSheetHeader);
   const columns = buildColumnMap(headers, WIP_COLUMN_ALIASES);
-  const requiredColumns = ['date', 'shift', 'line', 'style', 'wip'] as const;
+  const requiredColumns = Object.keys(
+    WIP_COLUMN_ALIASES,
+  ) as (keyof typeof WIP_COLUMN_ALIASES)[];
   const missingColumns = requiredColumns.filter((key) => columns[key] < 0);
 
   if (missingColumns.length > 0) {
@@ -267,19 +261,9 @@ function readTargetReferences(data: CellValue[][]): TargetReferences {
 
   const headers = data[0].map(normalizeSheetHeader);
   const columns = buildColumnMap(headers, TARGET_COLUMN_ALIASES);
-  const requiredColumns = [
-    'date',
-    'shift',
-    'line',
-    'style',
-    'part',
-    'target',
-    'totalWorkingHour',
-    'operator',
-    'manPower',
-    'size',
-    'molding',
-  ] as const;
+  const requiredColumns = Object.keys(
+    TARGET_COLUMN_ALIASES,
+  ) as (keyof typeof TARGET_COLUMN_ALIASES)[];
   const missingColumns = requiredColumns.filter((key) => columns[key] < 0);
 
   if (missingColumns.length > 0) {
@@ -298,15 +282,13 @@ function readTargetReferences(data: CellValue[][]): TargetReferences {
     if (!date || !line || !style) continue;
     if (shift !== '1' && shift !== '2') continue;
 
-    const part = normalizePart(row[columns.part]);
-    const key = createPartReferenceKey(date, line, shift, style, part);
+    const prcs = toString(row[columns.prcs]);
+    const parts = toString(row[columns.parts]);
+    const key = createPartReferenceKey(date, line, shift, style, prcs);
     const current = byPart.get(key);
     const size = toString(row[columns.size]);
     const molding = toString(row[columns.molding]);
-    const rowMoldings =
-      size && size !== '-' && molding && molding !== '-'
-        ? [{ size, molding }]
-        : [];
+    const rowMoldings = size && molding ? [{ size, molding }] : [];
     const moldings = mergeMoldings(current?.moldings ?? [], rowMoldings);
     const target = toNumberOrZero(row[columns.target]);
     const totalWorkingHour = toNumberOrZero(row[columns.totalWorkingHour]);
@@ -323,7 +305,9 @@ function readTargetReferences(data: CellValue[][]): TargetReferences {
       );
       current.manPower = mergeUniqueNumber(current.manPower, manPower);
       current.operator =
-        current.operator === '-' && operator !== '-' ? operator : current.operator;
+        current.operator === '-' && operator !== '-'
+          ? operator
+          : current.operator;
       current.moldings = moldings;
       continue;
     }
@@ -333,7 +317,8 @@ function readTargetReferences(data: CellValue[][]): TargetReferences {
       line,
       shift,
       style,
-      part,
+      prcs,
+      parts,
       target,
       totalWorkingHour,
       operator,
@@ -368,7 +353,7 @@ function readTargetReferences(data: CellValue[][]): TargetReferences {
       current.operator === '-' && target.operator !== '-'
         ? target.operator
         : current.operator;
-    current.part = mergePartName(current.part, target.part);
+    current.parts = mergePartName(current.parts, target.parts);
     current.moldings = mergeMoldings(current.moldings, target.moldings);
   }
 
@@ -451,9 +436,7 @@ function buildStyleRuns(
       0,
       Math.min(displayEndHour, currentHour) - startHour + 1,
     );
-    const rowsByHour = new Map(
-      segment.rows.map((row) => [row.hour, row]),
-    );
+    const rowsByHour = new Map(segment.rows.map((row) => [row.hour, row]));
 
     // Gap jam di tengah segmen tetap dianggap jam produksi, sehingga jam yang
     // tidak memiliki baris diisi dengan output/repair/reject 0.
@@ -485,10 +468,7 @@ function buildStyleRuns(
 
   // Style+part yang muncul lagi setelah style/part lain digabung menjadi satu
   // run. Jam milik run lain tidak ikut dimasukkan ke run ini.
-  const groupedSegments = new Map<
-    string,
-    (typeof segmentData)[number][]
-  >();
+  const groupedSegments = new Map<string, (typeof segmentData)[number][]>();
 
   for (const segment of segmentData) {
     const grouped = groupedSegments.get(segment.key) ?? [];
@@ -587,9 +567,9 @@ function buildTargetOnlyRuns(
     );
 
     return {
-      id: `${target.line}-${target.date}-${target.shift}-${target.style}-${target.part || 'no-part'}`,
+      id: `${target.line}-${target.date}-${target.shift}-${target.style}-${target.parts || 'no-part'}`,
       style: target.style,
-      parts: target.part,
+      parts: target.parts,
       operator: target.operator,
       moldings: target.moldings,
       startHour: 1,
@@ -766,7 +746,7 @@ function getData(
         row.line,
         row.shift,
         row.style,
-        row.parts,
+        row.prcs,
       );
       // Actual yang punya part harus cocok persis. Fallback ke level style
       // hanya dipakai untuk actual lama yang kolom part-nya kosong.
@@ -784,7 +764,7 @@ function getData(
 
       return {
         ...row,
-        parts: target?.part ?? row.parts,
+        parts: target?.parts ?? row.parts,
         operator: target?.operator ?? '-',
         manPower: target?.manPower ?? 0,
         wip: wipByStyle.get(styleKey) ?? 0,
@@ -854,7 +834,7 @@ function getData(
           target.line,
           target.shift,
           target.style,
-          target.part,
+          target.prcs,
         ),
       ),
     );
@@ -905,7 +885,7 @@ function getData(
               target.line,
               target.shift,
               target.style,
-              target.part,
+              target.prcs,
             ),
           );
         }
@@ -920,7 +900,7 @@ function getData(
             target.line,
             target.shift,
             target.style,
-            target.part,
+            target.prcs,
           ),
         ),
     );

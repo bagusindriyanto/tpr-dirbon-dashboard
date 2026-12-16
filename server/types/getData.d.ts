@@ -3,6 +3,7 @@ type ActualOutput = {
   shift: Shift;
   line: string;
   style: string;
+  prcs: string;
   parts: string;
   operator: string;
   hour: number;
@@ -33,7 +34,8 @@ type StyleTarget = {
   line: string;
   shift: Shift;
   style: string;
-  part: string;
+  prcs: string;
+  parts: string;
   target: number;
   totalWorkingHour: number;
   operator: string;
