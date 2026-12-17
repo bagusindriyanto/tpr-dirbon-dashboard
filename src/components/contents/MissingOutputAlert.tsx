@@ -388,8 +388,11 @@ export default function MissingOutputAlert({
           )}
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Jam di atas sudah melewati toleransi. Mohon untuk segera mengisi
-            output atau problem agar popup segera tertutup.
+            Jam di atas sudah melewati toleransi.{' '}
+            <strong className="font-semibold text-foreground">
+              Mohon untuk segera mengisi output atau problem agar popup segera
+              tertutup.
+            </strong>
           </p>
 
           <AlertDialogFooter>

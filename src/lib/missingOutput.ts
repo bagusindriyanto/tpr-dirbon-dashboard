@@ -37,7 +37,7 @@ export function findMissingOutputs(
         .flatMap((run) =>
           run.hours
             .filter(
-              (entry) => entry.hasData === false && entry.hour < currentHour,
+              (entry) => entry.hasData === false && entry.hour <= currentHour,
             )
             .map((entry) => ({
               hour: entry.hour,
