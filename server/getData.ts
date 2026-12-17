@@ -34,6 +34,8 @@ const TARGET_COLUMN_ALIASES = {
   molding: ['isi molding'],
 } as const;
 
+const ALERT_TOLERANCE_MS = 15 * 60 * 1000;
+
 function normalizeSheetHeader(value: CellValue): string {
   return toString(value)
     .toLowerCase()
@@ -717,10 +719,23 @@ function getData(
 
   // Jadwal hanya dipakai saat tanggal dan shift sama-sama otomatis.
   const schedule = scheduleSheet ? readCurrentSchedule_(scheduleSheet) : null;
-  const autoDate = schedule ? getScheduleDateKey_(schedule, new Date()) : '';
+  const now = new Date();
+  const autoDate = schedule ? getScheduleDateKey_(schedule, now) : '';
   // Kirim snapshot yang sama ke frontend agar alert tidak menghitung ulang
   // tanggal/shift dari jam browser.
-  const scheduleSnapshot = schedule ? { ...schedule, date: autoDate } : null;
+  const scheduleSnapshot = schedule
+    ? {
+        currentHour: schedule.currentHour,
+        currentDay: schedule.currentDay,
+        currentShift: schedule.currentShift,
+        date: autoDate,
+        alertTime: schedule.alertTime,
+        alertDelayMs: Math.max(
+          0,
+          schedule.alertTimeTime + ALERT_TOLERANCE_MS - now.getTime(),
+        ),
+      }
+    : null;
 
   const wipData: CellValue[][] = wipSheet.getDataRange().getValues();
   const targetsData: CellValue[][] = targetsSheet.getDataRange().getValues();

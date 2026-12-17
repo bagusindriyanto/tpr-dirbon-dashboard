@@ -100,6 +100,10 @@ export type ScheduleSnapshot = {
   /** Hari produksi: 1=Senin ... 7=Minggu. */
   currentDay: number;
   currentShift: Shift;
+  /** Waktu saat Jam ke- berubah (dd/MM/yyyy HH:mm:ss). */
+  alertTime: string;
+  /** Sisa waktu (ms) sampai alert boleh tampil; 0 = sudah boleh. */
+  alertDelayMs: number;
 };
 
 export type GetDataResult = {

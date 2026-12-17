@@ -19,10 +19,15 @@ function getScheduleDateKey_(schedule: Schedule, now: Date): string {
 function readCurrentSchedule_(
   sheet: GoogleAppsScript.Spreadsheet.Sheet,
 ): Schedule {
-  const data: CellValue[] = sheet.getRange(2, 2, 1, 3).getValues()[0];
+  const data: CellValue[] = sheet.getRange(2, 2, 1, 4).getValues()[0];
   const currentHour = toNumber(data[0]);
   const currentDay = toNumber(data[1]);
   const currentShift = toNumber(data[2]);
+  const alertTimeValue = data[3];
+  const alertTimeDate =
+    alertTimeValue instanceof Date && !Number.isNaN(alertTimeValue.getTime())
+      ? alertTimeValue
+      : null;
 
   if (
     !Number.isInteger(currentHour) ||
@@ -50,6 +55,8 @@ function readCurrentSchedule_(
     currentHour,
     currentDay,
     currentShift: currentShift === 1 ? '1' : '2',
+    alertTime: alertTimeDate ? toDateTimeString(alertTimeDate) : '',
+    alertTimeTime: alertTimeDate ? alertTimeDate.getTime() : 0,
   };
 }
 

@@ -124,6 +124,25 @@ export default function MissingOutputAlert({
   const [isPaused, setIsPaused] = useState(false);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
+  // Alert baru boleh muncul setelah alertTime + 15 menit. Server mengirim
+  // sisa waktunya agar perhitungan tidak bergantung pada jam browser.
+  const alertDelayMs = data?.schedule?.alertDelayMs ?? 0;
+  const alertTime = data?.schedule?.alertTime ?? '';
+  const [readyAlertTime, setReadyAlertTime] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (alertDelayMs <= 0) return;
+
+    const timeout = window.setTimeout(() => {
+      setReadyAlertTime(alertTime);
+    }, alertDelayMs);
+
+    return () => window.clearTimeout(timeout);
+  }, [alertDelayMs, alertTime]);
+
+  const isAlertReady =
+    alertDelayMs <= 0 || (alertTime !== '' && readyAlertTime === alertTime);
+
   // Satu item = satu style pada satu line. Line dengan banyak style dipecah
   // agar tidak memaksa dialog memanjang ke bawah. Jam yang dianggap selesai
   // sepenuhnya mengikuti sheet `Jam`.
@@ -133,6 +152,16 @@ export default function MissingOutputAlert({
     const schedule = data?.schedule ?? null;
 
     if (!schedule) return [];
+
+    // Selama toleransi berjalan, jam yang baru selesai (currentHour - 1)
+    // belum dianggap kosong. Jam-jam sebelumnya tetap ditampilkan.
+    const effectiveCurrentHour = isAlertReady
+      ? schedule.currentHour
+      : Math.max(0, schedule.currentHour - 1);
+    const missingSchedule = {
+      ...schedule,
+      currentHour: effectiveCurrentHour,
+    };
 
     // Problem pada line + shift + jam yang sama juga dianggap sudah terisi.
     // Hanya problem dengan tanggal produksi berjalan yang dipakai agar problem
@@ -145,8 +174,12 @@ export default function MissingOutputAlert({
     );
 
     const missing = [
-      ...findMissingOutputs(data?.outputs.tpr ?? [], 'tpr', schedule),
-      ...findMissingOutputs(data?.outputs.dirbon ?? [], 'dirbon', schedule),
+      ...findMissingOutputs(data?.outputs.tpr ?? [], 'tpr', missingSchedule),
+      ...findMissingOutputs(
+        data?.outputs.dirbon ?? [],
+        'dirbon',
+        missingSchedule,
+      ),
     ];
 
     return missing.flatMap((entry) => {
@@ -183,7 +216,7 @@ export default function MissingOutputAlert({
         }),
       );
     });
-  }, [data, isLive]);
+  }, [data, isLive, isAlertReady]);
 
   const itemsKey = useMemo(
     () =>

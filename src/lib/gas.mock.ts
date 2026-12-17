@@ -19,6 +19,15 @@ function getDateKeyFromTimestamp(timestampTime: number): string {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
+function formatDateTime(value: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+
+  return [
+    `${pad(value.getDate())}/${pad(value.getMonth() + 1)}/${value.getFullYear()}`,
+    `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`,
+  ].join(' ');
+}
+
 function getMockSchedule(now = new Date()): ScheduleSnapshot {
   const currentShift = getShiftFromTimestamp(now.getTime());
 
@@ -27,6 +36,8 @@ function getMockSchedule(now = new Date()): ScheduleSnapshot {
     currentHour: getProductionHour(now, currentShift),
     currentDay: ((now.getDay() + 6) % 7) + 1,
     currentShift,
+    alertTime: formatDateTime(now),
+    alertDelayMs: 0,
   };
 }
 
