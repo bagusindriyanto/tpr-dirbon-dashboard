@@ -5,6 +5,7 @@ import type {
   ProblemStatus,
   Shift,
 } from '../../shared/contracts';
+import { PRODUCTION_HOURS } from '@/lib/shift';
 
 const SHIFT_POOL = ['1', '2'] as const satisfies readonly Shift[];
 
@@ -66,6 +67,12 @@ function formatDateTime(value: Date): string {
   ].join(' ');
 }
 
+function formatDateKey(value: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+
+  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+}
+
 function createMockProblem(id: number): Problem {
   const pic = PIC_POOL[(id - 1) % PIC_POOL.length];
   const status = STATUS_POOL[(id - 1) % STATUS_POOL.length];
@@ -93,9 +100,11 @@ function createMockProblem(id: number): Problem {
       : null;
 
   return {
+    date: formatDateKey(reportedAt),
     timestamp: formatDateTime(reportedAt),
     shift: faker.helpers.arrayElement(SHIFT_POOL),
     line: faker.helpers.arrayElement(LINE_POOL),
+    hour: faker.number.int({ min: 1, max: PRODUCTION_HOURS }),
     problem: faker.helpers.arrayElement(PROBLEM_POOL[pic]),
     pic,
     status,

@@ -56,9 +56,12 @@ export type Output = {
 };
 
 export type Problem = {
+  /** Tanggal produksi problem (yyyy-MM-dd) dari sheet Kanban. */
+  date: string;
   timestamp: string;
   shift: Shift;
   line: string;
+  hour: number;
   problem: string;
   pic: ProblemPIC;
   status: ProblemStatus;

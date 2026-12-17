@@ -134,18 +134,34 @@ export default function MissingOutputAlert({
 
     if (!schedule) return [];
 
+    // Problem pada line + shift + jam yang sama juga dianggap sudah terisi.
+    // Hanya problem dengan tanggal produksi berjalan yang dipakai agar problem
+    // lama yang masih terbuka tidak ikut menutupi alert hari ini.
+    const problemData = data?.problems ?? [];
+    const coveredHours = new Set(
+      problemData
+        .filter((problem) => problem.date === schedule.date)
+        .map((problem) => `${problem.line}|${problem.shift}|${problem.hour}`),
+    );
+
     const missing = [
       ...findMissingOutputs(data?.outputs.tpr ?? [], 'tpr', schedule),
       ...findMissingOutputs(data?.outputs.dirbon ?? [], 'dirbon', schedule),
     ];
 
     return missing.flatMap((entry) => {
+      const uncoveredHours = entry.hours.filter(
+        ({ hour }) => !coveredHours.has(`${entry.line}|${entry.shift}|${hour}`),
+      );
+
+      if (uncoveredHours.length === 0) return [];
+
       const byStylePart = new Map<
         string,
         { style: string; part: string; hours: number[] }
       >();
 
-      for (const { hour, style, part } of entry.hours) {
+      for (const { hour, style, part } of uncoveredHours) {
         const stylePartKey = JSON.stringify([style, part]);
         const item = byStylePart.get(stylePartKey) ?? {
           style,

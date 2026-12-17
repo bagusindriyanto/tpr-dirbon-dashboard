@@ -614,7 +614,7 @@ function getProblems(date = '', shift?: Shift): Problem[] {
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return [];
 
-  const data: CellValue[][] = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
+  const data: CellValue[][] = sheet.getRange(2, 1, lastRow - 1, 13).getValues();
 
   const problems = data.reduce<Problem[]>((acc, row) => {
     const timestamp = toDate(row[0]);
@@ -626,6 +626,11 @@ function getProblems(date = '', shift?: Shift): Problem[] {
     const finish = row[5] instanceof Date ? toDate(row[5]) : null;
     const id = toNumber(row[7]);
     const problemShift = toString(row[11]) as Shift;
+    const hour = toNumberOrZero(row[12]);
+
+    if (!Number.isInteger(hour) || hour < 1 || hour > PRODUCTION_HOURS)
+      return acc;
+
     const status = !start
       ? 'Belum Proses'
       : !finish
@@ -644,9 +649,11 @@ function getProblems(date = '', shift?: Shift): Problem[] {
       return acc;
 
     acc.push({
+      date: problemDate,
       timestamp: toDateTimeString(timestamp),
       shift: problemShift,
       line,
+      hour,
       problem,
       pic,
       status,
