@@ -17,8 +17,9 @@ export type MissingOutput = {
 
 /**
  * Kumpulkan jam produksi yang belum memiliki input. Jam harus sudah selesai
- * menurut sheet `Jam` (`hour < currentHour`). Jam dengan output 0 yang memang
- * diisi tidak dianggap hilang karena `hasData` bernilai true.
+ * menurut sheet `Jam` (`hour < currentHour`) dan masih termasuk rencana kerja
+ * run (`expected !== false`). Jam dengan output 0 yang memang diisi tidak
+ * dianggap hilang karena `hasData` bernilai true.
  */
 export function findMissingOutputs(
   outputs: Output[],
@@ -37,7 +38,10 @@ export function findMissingOutputs(
         .flatMap((run) =>
           run.hours
             .filter(
-              (entry) => entry.hasData === false && entry.hour <= currentHour,
+              (entry) =>
+                entry.hasData === false &&
+                entry.expected !== false &&
+                entry.hour <= currentHour,
             )
             .map((entry) => ({
               hour: entry.hour,

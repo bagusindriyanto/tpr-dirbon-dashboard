@@ -5,6 +5,11 @@ export type StyleHour = {
   reject: number;
   /** false = belum ada input untuk jam ini (beda dengan output 0). */
   hasData?: boolean;
+  /**
+   * false = jam di luar rencana kerja (JK) run ini, sehingga tidak wajib
+   * diisi. undefined dianggap true.
+   */
+  expected?: boolean;
 };
 
 export type MoldingItem = {

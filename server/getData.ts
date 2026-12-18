@@ -490,6 +490,10 @@ function buildStyleRuns(
     const targetWorkingHour =
       first.targetWorkingHour > 0 ? first.targetWorkingHour : elapsedHour;
     const workingHour = Math.min(elapsedHour, targetWorkingHour);
+    const plannedWorkingHour =
+      first.targetWorkingHour > 0
+        ? Math.min(PRODUCTION_HOURS, first.targetWorkingHour)
+        : PRODUCTION_HOURS;
     const hoursByHour = new Map<number, StyleHour>();
 
     for (const segment of runSegments) {
@@ -508,7 +512,14 @@ function buildStyleRuns(
       }
     }
 
-    const hours = [...hoursByHour.values()].sort((a, b) => a.hour - b.hour);
+    const hours = [...hoursByHour.values()]
+      .sort((a, b) => a.hour - b.hour)
+      .map((entry, index) => ({
+        ...entry,
+        // JK adalah durasi jam kerja run, bukan jam absolut. Jam setelah
+        // sejumlah JK jam milik run tidak diwajibkan punya output.
+        expected: index < plannedWorkingHour,
+      }));
     const totalOutput = hours.reduce((sum, hour) => sum + hour.output, 0);
     const totalRepair = hours.reduce((sum, hour) => sum + hour.repair, 0);
     const totalReject = hours.reduce((sum, hour) => sum + hour.reject, 0);
@@ -565,6 +576,7 @@ function buildTargetOnlyRuns(
         repair: 0,
         reject: 0,
         hasData: false,
+        expected: index < workingHour,
       }),
     );
 
