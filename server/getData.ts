@@ -34,7 +34,7 @@ const TARGET_COLUMN_ALIASES = {
   molding: ['isi molding'],
 } as const;
 
-const ALERT_TOLERANCE_MS = 15 * 60 * 1000;
+const ALERT_TOLERANCE_MS = 30 * 60 * 1000;
 
 function normalizeSheetHeader(value: CellValue): string {
   return toString(value)
