@@ -18,9 +18,18 @@ Buka alamat localhost yang ditampilkan Vite. Contoh daftar produk memakai mock s
 ```text
 src/                     React dan helper runGas
 server/
-  code.ts                doGet untuk menyajikan HTML
-  products.ts            API contoh getProducts
-  types.d.ts             alias tipe global backend
+  webApp.ts              doGet untuk menyajikan HTML
+  config.ts              konfigurasi spreadsheet dan konstanta produksi
+  dashboard.ts           API publik getData
+  outstanding.ts         API publik getOutstandingData
+  problems.ts            pembacaan sheet Kanban
+  schedule.ts            pembacaan sheet Jam dan logika shift
+  sheetColumns.ts        alias kolom sheet dan reference key
+  sheetReaders.ts        parser isi sheet target, actual, dan WIP
+  styleRuns.ts           pembentukan StyleRun dari actual dan target
+  cellValues.ts          konversi nilai sel
+  dateTime.ts            format tanggal dari nilai sel
+  types/                 alias tipe global backend
   appsscript.json        manifest Apps Script
 shared/contracts.d.ts    kontrak API dan tipe bersama
 scripts/                 compiler backend dan pengujian
@@ -29,8 +38,9 @@ dist/                    hasil build, tidak disimpan dalam Git
   index.html             React, JavaScript, dan CSS dalam satu HTML
   appsscript.json
   server/
-    code.gs
-    products.gs
+    webApp.gs
+    dashboard.gs
+    outstanding.gs
 ```
 
 Subfolder dipertahankan: `server/services/report.ts` menjadi `dist/server/services/report.gs`. File `.d.ts` hanya menyediakan tipe dan tidak menghasilkan `.gs`.
@@ -105,10 +115,10 @@ Untuk helper internal, gunakan nama yang berakhiran `_`, misalnya `formatProduct
 
 ## Tipe bersama dan API frontend
 
-Kontrak tersedia di `shared/contracts.d.ts`. Backend mendapatkan alias global dari `server/types.d.ts`:
+Kontrak tersedia di `shared/contracts.d.ts`. Backend mendapatkan alias global dari `server/types/api.d.ts`:
 
 ```ts
-// server/types.d.ts
+// server/types/api.d.ts
 type Product = import('../shared/contracts').Product;
 type GasFunctions = import('../shared/contracts').GasFunctions;
 ```

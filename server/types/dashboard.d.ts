@@ -24,11 +24,6 @@ type ActualOutput = {
   moldings: MoldingItem[];
 };
 
-type MoldingItem = {
-  size: string;
-  molding: string;
-};
-
 type StyleTarget = {
   date: string;
   line: string;

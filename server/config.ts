@@ -9,7 +9,7 @@ const SPREADSHEET_ID_PROPERTIES = {
 
 type SpreadsheetArea = keyof typeof SPREADSHEET_ID_PROPERTIES;
 
-function getSpreadsheetId(area: SpreadsheetArea, fallback: string): string {
+function resolveSpreadsheetId_(area: SpreadsheetArea, fallback: string): string {
   const value = PropertiesService.getScriptProperties()
     .getProperty(SPREADSHEET_ID_PROPERTIES[area])
     ?.trim();
@@ -20,7 +20,7 @@ const PRODUCTION_HOURS = 10;
 
 const SPREADSHEET_CONFIG = {
   tprDirbon: {
-    spreadsheetId: getSpreadsheetId(
+    spreadsheetId: resolveSpreadsheetId_(
       'tprDirbon',
       '1ky7rSxy20KQJ3zcZw0mVY4qE48G6CKAjAbb3zybEmKk',
     ),
@@ -33,7 +33,7 @@ const SPREADSHEET_CONFIG = {
     },
   },
   distribusi: {
-    spreadsheetId: getSpreadsheetId(
+    spreadsheetId: resolveSpreadsheetId_(
       'distribusi',
       '1cuvYoqjCdgSOBNAO_bGDlkNOcbi_a0FemqtvFqYrtCE',
     ),
@@ -42,6 +42,10 @@ const SPREADSHEET_CONFIG = {
     },
   },
 } as const satisfies Record<SpreadsheetArea, SpreadsheetConfig>;
+
+function toErrorMessage_(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 /**
  * Jalankan manual dari editor Apps Script untuk memastikan project yang aktif
@@ -73,7 +77,7 @@ function checkSpreadsheetEnvironment(): void {
       if (missingSheets.length)
         Logger.log(`  sheet tidak ditemukan: ${missingSheets.join(', ')}`);
     } catch (error) {
-      Logger.log(`  gagal dibuka: ${errorMessage(error)}`);
+      Logger.log(`  gagal dibuka: ${toErrorMessage_(error)}`);
     }
   }
 }

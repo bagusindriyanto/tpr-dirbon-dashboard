@@ -4,7 +4,7 @@ function getWeekdayNumber_(date: Date): number {
 
 // Sel "Hari Ke-" pada sheet Jam sudah memperhitungkan shift 2 yang melewati
 // tengah malam, sehingga tanggal produksi bisa jatuh pada hari berikutnya.
-function getScheduleDateKey_(schedule: Schedule, now: Date): string {
+function resolveProductionDateKey_(schedule: Schedule, now: Date): string {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const tomorrow = new Date(today);
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -13,16 +13,27 @@ function getScheduleDateKey_(schedule: Schedule, now: Date): string {
     schedule.currentShift === '2' &&
     schedule.currentDay === getWeekdayNumber_(tomorrow);
 
-  return toDateKey(rollsToTomorrow ? tomorrow : today);
+  return formatCellDateKey_(rollsToTomorrow ? tomorrow : today);
+}
+
+function resolveShiftAt_(timestamp: Date): Shift {
+  const minute = timestamp.getMinutes();
+  const hour = timestamp.getHours();
+  const currentMinute = hour * 60 + minute;
+
+  const lowerLimit = 6 * 60;
+  const upperLimit = 19 * 60;
+
+  return currentMinute >= lowerLimit && currentMinute < upperLimit ? '1' : '2';
 }
 
 function readCurrentSchedule_(
   sheet: GoogleAppsScript.Spreadsheet.Sheet,
 ): Schedule {
   const data: CellValue[] = sheet.getRange(2, 2, 1, 4).getValues()[0];
-  const currentHour = toNumber(data[0]);
-  const currentDay = toNumber(data[1]);
-  const currentShift = toNumber(data[2]);
+  const currentHour = cellToNumber_(data[0]);
+  const currentDay = cellToNumber_(data[1]);
+  const currentShift = cellToNumber_(data[2]);
   const alertTimeValue = data[3];
   const alertTimeDate =
     alertTimeValue instanceof Date && !Number.isNaN(alertTimeValue.getTime())
@@ -55,12 +66,12 @@ function readCurrentSchedule_(
     currentHour,
     currentDay,
     currentShift: currentShift === 1 ? '1' : '2',
-    alertTime: alertTimeDate ? toDateTimeString(alertTimeDate) : '',
+    alertTime: alertTimeDate ? formatCellDateTime_(alertTimeDate) : '',
     alertTimeTime: alertTimeDate ? alertTimeDate.getTime() : 0,
   };
 }
 
-function getCurrentSchedule(): Schedule {
+function checkCurrentSchedule(): Schedule {
   const {
     tprDirbon: { spreadsheetId, sheetNames },
   } = SPREADSHEET_CONFIG;
