@@ -192,10 +192,12 @@ function buildStyleRuns_(
 }
 
 // Target ada tetapi actual untuk style tersebut belum ada. Tampilkan card
-// dengan target penuh dan seluruh jam produksi berstatus belum ada data.
+// dengan target kumulatif mengikuti jam berjalan (dibatasi JK), sama seperti
+// run ber-actual, dan seluruh jam produksi berstatus belum ada data.
 function buildTargetOnlyRuns_(
   targets: StyleTarget[],
   wipByStyle: Map<string, number>,
+  currentHour: number,
   useFullTarget: boolean,
 ): StyleRun[] {
   return targets.map((target) => {
@@ -203,7 +205,11 @@ function buildTargetOnlyRuns_(
       target.totalWorkingHour > 0 ? target.target / target.totalWorkingHour : 0;
     const targetWorkingHour =
       target.totalWorkingHour > 0 ? target.totalWorkingHour : PRODUCTION_HOURS;
-    const workingHour = Math.min(PRODUCTION_HOURS, targetWorkingHour);
+    const plannedWorkingHour = Math.min(PRODUCTION_HOURS, targetWorkingHour);
+    // Run target-only selalu mulai dari jam 1, jadi jam berjalan saat ini
+    // adalah elapsed hour-nya.
+    const elapsedHour = Math.max(0, Math.min(currentHour, PRODUCTION_HOURS));
+    const workingHour = Math.min(elapsedHour, targetWorkingHour);
     const hours: StyleHour[] = Array.from(
       { length: PRODUCTION_HOURS },
       (_, index) => ({
@@ -212,7 +218,7 @@ function buildTargetOnlyRuns_(
         repair: 0,
         reject: 0,
         hasData: false,
-        expected: index < workingHour,
+        expected: index < plannedWorkingHour,
       }),
     );
 

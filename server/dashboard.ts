@@ -245,7 +245,12 @@ function getData(
     );
     const runs = [
       ...actualRuns,
-      ...buildTargetOnlyRuns_(targetOnlyTargets, wipByStyle, !isAuto),
+      ...buildTargetOnlyRuns_(
+        targetOnlyTargets,
+        wipByStyle,
+        currentHour,
+        !isAuto,
+      ),
     ].sort(
       (a, b) =>
         a.startHour - b.startHour ||
