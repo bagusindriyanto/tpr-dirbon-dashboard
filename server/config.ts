@@ -9,7 +9,10 @@ const SPREADSHEET_ID_PROPERTIES = {
 
 type SpreadsheetArea = keyof typeof SPREADSHEET_ID_PROPERTIES;
 
-function resolveSpreadsheetId_(area: SpreadsheetArea, fallback: string): string {
+function resolveSpreadsheetId_(
+  area: SpreadsheetArea,
+  fallback: string,
+): string {
   const value = PropertiesService.getScriptProperties()
     .getProperty(SPREADSHEET_ID_PROPERTIES[area])
     ?.trim();
@@ -25,10 +28,10 @@ const SPREADSHEET_CONFIG = {
       '1ky7rSxy20KQJ3zcZw0mVY4qE48G6CKAjAbb3zybEmKk',
     ),
     sheetNames: {
-      target: 'Target (DEV)',
-      actual: 'Actual/Jam (DEV)',
-      wip: 'WIP Data (DEV)',
-      kanban: 'Kanban',
+      target: 'Target',
+      actual: 'Actual/Jam',
+      wip: 'WIP',
+      problem: 'Problem',
       schedule: 'Jam',
     },
   },

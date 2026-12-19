@@ -6,10 +6,10 @@ function readProblems_(filter: GetDataFilter = {}): Problem[] {
     tprDirbon: { spreadsheetId, sheetNames },
   } = SPREADSHEET_CONFIG;
   const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
-  const sheet = spreadsheet.getSheetByName(sheetNames.kanban);
+  const sheet = spreadsheet.getSheetByName(sheetNames.problem);
 
   if (!sheet) {
-    throw new Error(`Sheet '${sheetNames.kanban}' tidak tersedia.`);
+    throw new Error(`Sheet '${sheetNames.problem}' tidak tersedia.`);
   }
 
   const lastRow = sheet.getLastRow();
