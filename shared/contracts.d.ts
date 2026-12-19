@@ -109,6 +109,8 @@ export type ScheduleSnapshot = {
   alertTime: string;
   /** Sisa waktu (ms) sampai alert boleh tampil; 0 = sudah boleh. */
   alertDelayMs: number;
+  /** Sisa waktu (ms) sampai alert otomatis hilang; 0 = sudah lewat, null = tanpa batas. */
+  alertExpireMs: number | null;
 };
 
 export type GetDataResult = {

@@ -1,4 +1,5 @@
 const ALERT_TOLERANCE_MS = 30 * 60 * 1000;
+const ALERT_DURATION_MS = 15 * 60 * 1000;
 
 function getData(
   filter: GetDataFilter = {},
@@ -38,6 +39,10 @@ function getData(
   const schedule = scheduleSheet ? readCurrentSchedule_(scheduleSheet) : null;
   const now = new Date();
   const autoDate = schedule ? resolveProductionDateKey_(schedule, now) : '';
+  const alertReadyAt =
+    schedule && schedule.alertTimeTime > 0
+      ? schedule.alertTimeTime + ALERT_TOLERANCE_MS
+      : 0;
   // Kirim snapshot yang sama ke frontend agar alert tidak menghitung ulang
   // tanggal/shift dari jam browser.
   const scheduleSnapshot = schedule
@@ -47,10 +52,12 @@ function getData(
         currentShift: schedule.currentShift,
         date: autoDate,
         alertTime: schedule.alertTime,
-        alertDelayMs: Math.max(
-          0,
-          schedule.alertTimeTime + ALERT_TOLERANCE_MS - now.getTime(),
-        ),
+        alertDelayMs:
+          alertReadyAt > 0 ? Math.max(0, alertReadyAt - now.getTime()) : 0,
+        alertExpireMs:
+          alertReadyAt > 0
+            ? Math.max(0, alertReadyAt + ALERT_DURATION_MS - now.getTime())
+            : null,
       }
     : null;
 

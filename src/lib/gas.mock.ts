@@ -38,6 +38,7 @@ function getMockSchedule(now = new Date()): ScheduleSnapshot {
     currentShift,
     alertTime: formatDateTime(now),
     alertDelayMs: 0,
+    alertExpireMs: 15 * 60 * 1000,
   };
 }
 

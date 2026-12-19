@@ -124,11 +124,14 @@ export default function MissingOutputAlert({
   const [isPaused, setIsPaused] = useState(false);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
-  // Alert baru boleh muncul setelah alertTime + 15 menit. Server mengirim
-  // sisa waktunya agar perhitungan tidak bergantung pada jam browser.
+  // Alert baru boleh muncul setelah alertTime + toleransi, dan bertahan
+  // maksimal 15 menit. Server mengirim sisa waktunya agar perhitungan tidak
+  // bergantung pada jam browser dan tetap konsisten saat halaman di-refresh.
   const alertDelayMs = data?.schedule?.alertDelayMs ?? 0;
+  const alertExpireMs = data?.schedule?.alertExpireMs ?? null;
   const alertTime = data?.schedule?.alertTime ?? '';
   const [readyAlertTime, setReadyAlertTime] = useState<string | null>(null);
+  const [expiredAlertTime, setExpiredAlertTime] = useState<string | null>(null);
 
   useEffect(() => {
     if (alertDelayMs <= 0) return;
@@ -140,8 +143,21 @@ export default function MissingOutputAlert({
     return () => window.clearTimeout(timeout);
   }, [alertDelayMs, alertTime]);
 
+  useEffect(() => {
+    if (alertExpireMs === null || alertExpireMs <= 0) return;
+
+    const timeout = window.setTimeout(() => {
+      setExpiredAlertTime(alertTime);
+    }, alertExpireMs);
+
+    return () => window.clearTimeout(timeout);
+  }, [alertExpireMs, alertTime]);
+
   const isAlertReady =
     alertDelayMs <= 0 || (alertTime !== '' && readyAlertTime === alertTime);
+  const isAlertExpired =
+    alertExpireMs !== null &&
+    (alertExpireMs <= 0 || (alertTime !== '' && expiredAlertTime === alertTime));
 
   // Satu item = satu style pada satu line. Line dengan banyak style dipecah
   // agar tidak memaksa dialog memanjang ke bawah. Jam yang dianggap selesai
@@ -240,6 +256,7 @@ export default function MissingOutputAlert({
     isLive &&
     !isPending &&
     !isError &&
+    !isAlertExpired &&
     items.length > 0 &&
     itemsKey !== dismissedKey;
 
