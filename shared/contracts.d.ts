@@ -51,6 +51,8 @@ export type StyleRun = {
 export type Output = {
   line: string;
   shift: Shift;
+  /** Jam produksi berjalan untuk line ini pada tanggal/shift tersebut. */
+  currentHour: number;
   performance: number;
   data: StyleRun[];
   produksi: number;
@@ -96,21 +98,11 @@ export type GetDataFilter = {
 
 export type GasResult<TData> = Record<Section, TData[]>;
 
-/** Snapshot sheet `Jam` yang dipakai saat mode otomatis. */
+/** Snapshot jadwal aktif dari sheet `Jam Ke`. */
 export type ScheduleSnapshot = {
   /** Tanggal produksi yang dipakai untuk membaca target dan actual. */
   date: string;
-  /** 0 = belum/tidak masuk jam produksi, 1..10 = jam produksi. */
-  currentHour: number;
-  /** Hari produksi: 1=Senin ... 7=Minggu. */
-  currentDay: number;
   currentShift: Shift;
-  /** Waktu saat Jam ke- berubah (dd/MM/yyyy HH:mm:ss). */
-  alertTime: string;
-  /** Sisa waktu (ms) sampai alert boleh tampil; 0 = sudah boleh. */
-  alertDelayMs: number;
-  /** Sisa waktu (ms) sampai alert otomatis hilang; 0 = sudah lewat, null = tanpa batas. */
-  alertExpireMs: number | null;
 };
 
 export type GetDataResult = {

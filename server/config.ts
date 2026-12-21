@@ -32,7 +32,7 @@ const SPREADSHEET_CONFIG = {
       actual: 'Actual/Jam',
       wip: 'WIP',
       problem: 'Problem',
-      schedule: 'Jam',
+      schedule: 'Jam Ke',
     },
   },
   distribusi: {

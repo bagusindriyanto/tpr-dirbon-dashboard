@@ -23,7 +23,7 @@ server/
   dashboard.ts           API publik getData
   outstanding.ts         API publik getOutstandingData
   problems.ts            pembacaan sheet Kanban
-  schedule.ts            pembacaan sheet Jam dan logika shift
+  schedule.ts            pembacaan sheet Jam Ke dan logika shift
   sheetColumns.ts        alias kolom sheet dan reference key
   sheetReaders.ts        parser isi sheet target, actual, dan WIP
   styleRuns.ts           pembentukan StyleRun dari actual dan target

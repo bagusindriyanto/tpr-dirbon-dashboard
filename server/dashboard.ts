@@ -1,6 +1,3 @@
-const ALERT_TOLERANCE_MS = 30 * 60 * 1000;
-const ALERT_DURATION_MS = 15 * 60 * 1000;
-
 function getData(
   filter: GetDataFilter = {},
 ): ReturnType<GasFunctions['getData']> {
@@ -36,28 +33,16 @@ function getData(
   }
 
   // Jadwal hanya dipakai saat tanggal dan shift sama-sama otomatis.
-  const schedule = scheduleSheet ? readCurrentSchedule_(scheduleSheet) : null;
-  const now = new Date();
-  const autoDate = schedule ? resolveProductionDateKey_(schedule, now) : '';
-  const alertReadyAt =
-    schedule && schedule.alertTimeTime > 0
-      ? schedule.alertTimeTime + ALERT_TOLERANCE_MS
-      : 0;
-  // Kirim snapshot yang sama ke frontend agar alert tidak menghitung ulang
-  // tanggal/shift dari jam browser.
+  const schedule = scheduleSheet
+    ? resolveAutoSchedule_(readLineSchedules_(scheduleSheet), new Date())
+    : null;
+  const autoDate = schedule ? schedule.date : '';
+  // Kirim snapshot yang sama ke frontend agar tanggal/shift aktif tidak
+  // dihitung ulang dari jam browser.
   const scheduleSnapshot = schedule
     ? {
-        currentHour: schedule.currentHour,
-        currentDay: schedule.currentDay,
-        currentShift: schedule.currentShift,
-        date: autoDate,
-        alertTime: schedule.alertTime,
-        alertDelayMs:
-          alertReadyAt > 0 ? Math.max(0, alertReadyAt - now.getTime()) : 0,
-        alertExpireMs:
-          alertReadyAt > 0
-            ? Math.max(0, alertReadyAt + ALERT_DURATION_MS - now.getTime())
-            : null,
+        date: schedule.date,
+        currentShift: schedule.shift,
       }
     : null;
 
@@ -69,10 +54,10 @@ function getData(
     parseTargetReferences_(targetsData);
   const problems = readProblems_(filter);
 
-  // Mode otomatis memakai tanggal/shift dari sheet Jam. Mode filter memakai
+  // Mode otomatis memakai tanggal/shift dari sheet Jam Ke. Mode filter memakai
   // filter apa adanya; jika hanya tanggal, group shift dipilih nanti.
   const outputDate = schedule ? autoDate : date;
-  const outputShift = schedule ? schedule.currentShift : shift;
+  const outputShift = schedule ? schedule.shift : shift;
 
   const rows = aggregateActualOutputs_(parseActualOutputs_(actualData))
     .filter(
@@ -201,7 +186,7 @@ function getData(
           targetStyleKeys.has(row.targetKey)),
     );
     const currentHour = schedule
-      ? schedule.currentHour
+      ? (schedule.currentHoursByLine.get(line) ?? 0)
       : targetActualRows.reduce((max, row) => Math.max(max, row.hour), 0);
     const actualRuns =
       targetActualRows.length > 0
@@ -274,6 +259,7 @@ function getData(
     const entry: Output = {
       line,
       shift: targets[0].shift,
+      currentHour,
       performance: totalTarget > 0 ? totalOutput / totalTarget : 0,
       data: runs,
       produksi: lineProblems.some((problem) => problem.pic === 'Produksi')

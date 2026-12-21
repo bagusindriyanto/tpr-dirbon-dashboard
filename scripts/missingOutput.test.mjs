@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findMissingOutputs } from '../src/lib/missingOutput.ts';
 
-function outputWithHours(hours) {
+function outputWithHours(hours, currentHour = 9, line = 'T01') {
   return [
     {
-      line: 'T01',
+      line,
       shift: '1',
+      currentHour,
       performance: 0,
       data: [
         {
-          id: 'T01-1',
+          id: `${line}-1`,
           style: 'STYLE-A',
           parts: '',
           hours,
@@ -25,7 +26,7 @@ function outputWithHours(hours) {
   ];
 }
 
-const schedule = { currentHour: 9, currentShift: '1' };
+const schedule = { currentShift: '1' };
 
 test('jam setelah JK tidak dianggap output hilang', () => {
   const hours = Array.from({ length: 9 }, (_, index) => ({
@@ -52,10 +53,11 @@ test('JK dihitung sebagai durasi dari jam mulai run', () => {
     expected: true,
   }));
 
-  const missing = findMissingOutputs(outputWithHours(hours), 'tpr', {
-    currentHour: 10,
-    currentShift: '1',
-  });
+  const missing = findMissingOutputs(
+    outputWithHours(hours, 10),
+    'tpr',
+    schedule,
+  );
 
   assert.deepEqual(
     missing[0]?.hours.map((entry) => entry.hour),
@@ -72,13 +74,45 @@ test('jam tanpa penanda expected tetap dianggap wajib', () => {
     hasData: false,
   }));
 
-  const missing = findMissingOutputs(outputWithHours(hours), 'tpr', {
-    currentHour: 2,
-    currentShift: '1',
-  });
+  const missing = findMissingOutputs(
+    outputWithHours(hours, 2),
+    'tpr',
+    schedule,
+  );
 
   assert.deepEqual(
     missing[0]?.hours.map((entry) => entry.hour),
     [1, 2],
+  );
+});
+
+test('batas jam mengikuti currentHour masing-masing line', () => {
+  const missingHours = [1, 2, 3, 4].map((hour) => ({
+    hour,
+    output: 0,
+    repair: 0,
+    reject: 0,
+    hasData: false,
+    expected: true,
+  }));
+
+  const missing = findMissingOutputs(
+    [
+      ...outputWithHours(missingHours, 2, 'T01'),
+      ...outputWithHours(missingHours, 4, 'T02'),
+    ],
+    'tpr',
+    schedule,
+  );
+
+  assert.deepEqual(
+    missing.map((entry) => [
+      entry.line,
+      entry.hours.map((hour) => hour.hour),
+    ]),
+    [
+      ['T01', [1, 2]],
+      ['T02', [1, 2, 3, 4]],
+    ],
   );
 });

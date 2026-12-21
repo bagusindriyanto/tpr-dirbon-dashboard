@@ -19,26 +19,12 @@ function getDateKeyFromTimestamp(timestampTime: number): string {
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
 }
 
-function formatDateTime(value: Date): string {
-  const pad = (part: number) => String(part).padStart(2, '0');
-
-  return [
-    `${pad(value.getDate())}/${pad(value.getMonth() + 1)}/${value.getFullYear()}`,
-    `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`,
-  ].join(' ');
-}
-
 function getMockSchedule(now = new Date()): ScheduleSnapshot {
   const currentShift = getShiftFromTimestamp(now.getTime());
 
   return {
     date: getDateKeyFromTimestamp(now.getTime()),
-    currentHour: getProductionHour(now, currentShift),
-    currentDay: ((now.getDay() + 6) % 7) + 1,
     currentShift,
-    alertTime: formatDateTime(now),
-    alertDelayMs: 0,
-    alertExpireMs: 15 * 60 * 1000,
   };
 }
 
@@ -46,6 +32,11 @@ export const gasMock: GasFunctions = {
   getData: (filter) => {
     const date = filter?.date;
     const shift = filter?.shift;
+    const now = new Date();
+    const schedule = getMockSchedule(now);
+    const baseHour = getProductionHour(now, schedule.currentShift);
+    const currentHourForLine = (index: number) =>
+      Math.max(0, baseHour - (index % 3));
     const filterByShift = (items: Output[]) =>
       shift ? items.filter((item) => item.shift === shift) : items;
 
@@ -64,14 +55,18 @@ export const gasMock: GasFunctions = {
     return {
       outputs: {
         tpr: filterByShift(
-          Array.from({ length: 20 }, (_, i) => createMockOutput(`T${i + 1}`)),
+          Array.from({ length: 20 }, (_, i) =>
+            createMockOutput(`T${i + 1}`, currentHourForLine(i)),
+          ),
         ),
         dirbon: filterByShift(
-          Array.from({ length: 5 }, (_, i) => createMockOutput(`D${i + 1}`)),
+          Array.from({ length: 5 }, (_, i) =>
+            createMockOutput(`D${i + 1}`, currentHourForLine(i)),
+          ),
         ),
       },
       problems,
-      schedule: getMockSchedule(),
+      schedule,
     };
   },
   getOutstandingData: () => ({

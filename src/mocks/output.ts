@@ -98,7 +98,10 @@ function createMockRun(
   };
 }
 
-export const createMockOutput = (line: string): Output => {
+export const createMockOutput = (
+  line: string,
+  currentHour: number = PRODUCTION_HOURS,
+): Output => {
   const shift = faker.helpers.arrayElement(['1', '2'] as const);
   const runCount = faker.number.int({ min: 1, max: 3 });
   const repeatFirstStyle = runCount >= 3 && faker.datatype.boolean();
@@ -157,6 +160,7 @@ export const createMockOutput = (line: string): Output => {
   return {
     line,
     shift,
+    currentHour: Math.min(Math.max(Math.floor(currentHour), 0), PRODUCTION_HOURS),
     performance: totalTarget > 0 ? totalOutput / totalTarget : 0,
     data: runs,
     produksi: activePics.includes('Produksi') ? 1 : 0,

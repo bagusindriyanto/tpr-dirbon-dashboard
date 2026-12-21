@@ -1,3 +1,10 @@
+const SCHEDULE_COLUMN_ALIASES = {
+  date: ['tanggal'],
+  shift: ['shift'],
+  line: ['line'],
+  currentHour: ['jam ke'],
+} as const;
+
 const ACTUAL_COLUMN_ALIASES = {
   date: ['tanggal'],
   shift: ['shift'],

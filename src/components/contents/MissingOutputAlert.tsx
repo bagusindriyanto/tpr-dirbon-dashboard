@@ -124,60 +124,15 @@ export default function MissingOutputAlert({
   const [isPaused, setIsPaused] = useState(false);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
-  // Alert baru boleh muncul setelah alertTime + toleransi, dan bertahan
-  // maksimal 15 menit. Server mengirim sisa waktunya agar perhitungan tidak
-  // bergantung pada jam browser dan tetap konsisten saat halaman di-refresh.
-  const alertDelayMs = data?.schedule?.alertDelayMs ?? 0;
-  const alertExpireMs = data?.schedule?.alertExpireMs ?? null;
-  const alertTime = data?.schedule?.alertTime ?? '';
-  const [readyAlertTime, setReadyAlertTime] = useState<string | null>(null);
-  const [expiredAlertTime, setExpiredAlertTime] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (alertDelayMs <= 0) return;
-
-    const timeout = window.setTimeout(() => {
-      setReadyAlertTime(alertTime);
-    }, alertDelayMs);
-
-    return () => window.clearTimeout(timeout);
-  }, [alertDelayMs, alertTime]);
-
-  useEffect(() => {
-    if (alertExpireMs === null || alertExpireMs <= 0) return;
-
-    const timeout = window.setTimeout(() => {
-      setExpiredAlertTime(alertTime);
-    }, alertExpireMs);
-
-    return () => window.clearTimeout(timeout);
-  }, [alertExpireMs, alertTime]);
-
-  const isAlertReady =
-    alertDelayMs <= 0 || (alertTime !== '' && readyAlertTime === alertTime);
-  const isAlertExpired =
-    alertExpireMs !== null &&
-    (alertExpireMs <= 0 || (alertTime !== '' && expiredAlertTime === alertTime));
-
+  // Alert mengikuti jam berjalan masing-masing line dari sheet `Jam Ke`.
   // Satu item = satu style pada satu line. Line dengan banyak style dipecah
-  // agar tidak memaksa dialog memanjang ke bawah. Jam yang dianggap selesai
-  // sepenuhnya mengikuti sheet `Jam`.
+  // agar tidak memaksa dialog memanjang ke bawah.
   const items = useMemo(() => {
     if (!isLive) return [];
 
     const schedule = data?.schedule ?? null;
 
     if (!schedule) return [];
-
-    // Selama toleransi berjalan, jam yang baru selesai (currentHour - 1)
-    // belum dianggap kosong. Jam-jam sebelumnya tetap ditampilkan.
-    const effectiveCurrentHour = isAlertReady
-      ? schedule.currentHour
-      : Math.max(0, schedule.currentHour - 1);
-    const missingSchedule = {
-      ...schedule,
-      currentHour: effectiveCurrentHour,
-    };
 
     // Problem pada line + shift + jam yang sama juga dianggap sudah terisi.
     // Hanya problem dengan tanggal produksi berjalan yang dipakai agar problem
@@ -190,12 +145,8 @@ export default function MissingOutputAlert({
     );
 
     const missing = [
-      ...findMissingOutputs(data?.outputs.tpr ?? [], 'tpr', missingSchedule),
-      ...findMissingOutputs(
-        data?.outputs.dirbon ?? [],
-        'dirbon',
-        missingSchedule,
-      ),
+      ...findMissingOutputs(data?.outputs.tpr ?? [], 'tpr', schedule),
+      ...findMissingOutputs(data?.outputs.dirbon ?? [], 'dirbon', schedule),
     ];
 
     return missing.flatMap((entry) => {
@@ -232,7 +183,7 @@ export default function MissingOutputAlert({
         }),
       );
     });
-  }, [data, isLive, isAlertReady]);
+  }, [data, isLive]);
 
   const itemsKey = useMemo(
     () =>
@@ -256,7 +207,6 @@ export default function MissingOutputAlert({
     isLive &&
     !isPending &&
     !isError &&
-    !isAlertExpired &&
     items.length > 0 &&
     itemsKey !== dismissedKey;
 
@@ -438,7 +388,7 @@ export default function MissingOutputAlert({
           )}
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Jam di atas sudah melewati toleransi.{' '}
+            Jam di atas sudah selesai menurut jadwal line.{' '}
             <strong className="font-semibold text-foreground">
               Mohon untuk segera mengisi output atau problem agar popup segera
               tertutup.

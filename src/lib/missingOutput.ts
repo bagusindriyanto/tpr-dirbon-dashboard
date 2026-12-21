@@ -17,39 +17,42 @@ export type MissingOutput = {
 
 /**
  * Kumpulkan jam produksi yang belum memiliki input. Jam harus sudah selesai
- * menurut sheet `Jam` (`hour < currentHour`) dan masih termasuk rencana kerja
- * run (`expected !== false`). Jam dengan output 0 yang memang diisi tidak
- * dianggap hilang karena `hasData` bernilai true.
+ * menurut sheet `Jam Ke` line (`hour <= currentHour`) dan masih termasuk
+ * rencana kerja run (`expected !== false`). Jam dengan output 0 yang memang
+ * diisi tidak dianggap hilang karena `hasData` bernilai true.
  */
 export function findMissingOutputs(
   outputs: Output[],
   section: MissingOutputSection,
-  schedule: Pick<ScheduleSnapshot, 'currentHour' | 'currentShift'> | null,
+  schedule: Pick<ScheduleSnapshot, 'currentShift'> | null,
 ): MissingOutput[] {
-  if (!schedule || schedule.currentHour <= 0) return [];
+  if (!schedule) return [];
 
   const shift = schedule.currentShift;
-  const currentHour = schedule.currentHour;
 
   return outputs
     .filter((output) => output.shift === shift)
     .map((output) => {
-      const hours = output.data
-        .flatMap((run) =>
-          run.hours
-            .filter(
-              (entry) =>
-                entry.hasData === false &&
-                entry.expected !== false &&
-                entry.hour <= currentHour,
-            )
-            .map((entry) => ({
-              hour: entry.hour,
-              style: run.style,
-              part: run.parts,
-            })),
-        )
-        .sort((a, b) => a.hour - b.hour);
+      const currentHour = output.currentHour;
+      const hours =
+        currentHour <= 0
+          ? []
+          : output.data
+              .flatMap((run) =>
+                run.hours
+                  .filter(
+                    (entry) =>
+                      entry.hasData === false &&
+                      entry.expected !== false &&
+                      entry.hour <= currentHour,
+                  )
+                  .map((entry) => ({
+                    hour: entry.hour,
+                    style: run.style,
+                    part: run.parts,
+                  })),
+              )
+              .sort((a, b) => a.hour - b.hour);
 
       return { section, line: output.line, shift, hours };
     })
