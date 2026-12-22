@@ -235,13 +235,24 @@ function getData(
           ),
         ),
     );
+    const sequentialActualRuns =
+      targetOnlyTargets.length > 0
+        ? alignActualRunsToSequentialSchedule_(actualRuns)
+        : actualRuns;
+    const targetOnlyStartHour =
+      targetOnlyTargets.length > 0 && actualRuns.length > 0
+        ? Math.max(
+            ...actualRuns.map((run) => resolveSequentialRunEndHour_(run)),
+          ) + 1
+        : 1;
     const runs = [
-      ...actualRuns,
+      ...sequentialActualRuns,
       ...buildTargetOnlyRuns_(
         targetOnlyTargets,
         wipByStyle,
         currentHour,
         !isAuto,
+        targetOnlyStartHour,
       ),
     ].sort(
       (a, b) =>

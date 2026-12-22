@@ -191,36 +191,117 @@ function buildStyleRuns_(
   });
 }
 
+// Urutan kerja style per line dianggap sequential mengikuti blok JK rencana.
+// Actual yang melewati JK tetap dihitung sampai jam data terakhirnya agar jam
+// style berikutnya ikut bergeser dan tidak menimpa output yang sudah ada.
+function resolveSequentialRunEndHour_(run: StyleRun): number {
+  const targetWorkingHour =
+    run.targetWorkingHour > 0 ? run.targetWorkingHour : PRODUCTION_HOURS;
+  const plannedEndHour = Math.min(
+    PRODUCTION_HOURS,
+    run.startHour + Math.max(1, Math.ceil(targetWorkingHour)) - 1,
+  );
+  const lastDataHour = run.hours.reduce(
+    (max, entry) =>
+      entry.hasData ||
+      entry.output !== 0 ||
+      entry.repair !== 0 ||
+      entry.reject !== 0
+        ? Math.max(max, entry.hour)
+        : max,
+    0,
+  );
+
+  return Math.max(
+    Math.min(run.startHour, PRODUCTION_HOURS),
+    plannedEndHour,
+    lastDataHour,
+  );
+}
+
+// Saat ada target-only setelah run actual, jam aktual setelah batas blok
+// rencana tidak boleh tetap dimiliki run actual karena akan tumpang tindih
+// dengan style berikutnya. Data aktual setelah JK tetap dipertahankan.
+function alignActualRunsToSequentialSchedule_(runs: StyleRun[]): StyleRun[] {
+  return runs.map((run) => {
+    const endHour = resolveSequentialRunEndHour_(run);
+    const hours = run.hours
+      .filter((entry) => entry.hour <= endHour)
+      .map((entry) => ({ ...entry }));
+    const totalOutput = hours.reduce((sum, hour) => sum + hour.output, 0);
+    const totalRepair = hours.reduce((sum, hour) => sum + hour.repair, 0);
+    const totalReject = hours.reduce((sum, hour) => sum + hour.reject, 0);
+
+    return {
+      ...run,
+      endHour: hours[hours.length - 1]?.hour ?? run.startHour,
+      hours,
+      totalOutput,
+      totalRepair,
+      totalReject,
+      performance: run.totalTarget > 0 ? totalOutput / run.totalTarget : 0,
+    };
+  });
+}
+
 // Target ada tetapi actual untuk style tersebut belum ada. Tampilkan card
 // dengan target kumulatif mengikuti jam berjalan (dibatasi JK), sama seperti
-// run ber-actual, dan seluruh jam produksi berstatus belum ada data.
+// run ber-actual, dan jam produksi yang menjadi blok style tersebut berstatus
+// belum ada data. Style target-only juga disusun sequential setelah JK style
+// sebelumnya; jika tidak ada sisa jam, run tetap dibuat dengan hours kosong.
 function buildTargetOnlyRuns_(
   targets: StyleTarget[],
   wipByStyle: Map<string, number>,
   currentHour: number,
   useFullTarget: boolean,
+  initialStartHour = 1,
 ): StyleRun[] {
-  return targets.map((target) => {
+  let cursor = Math.max(1, initialStartHour);
+  const schedule = targets.map((target) => {
+    const targetWorkingHour =
+      target.totalWorkingHour > 0
+        ? target.totalWorkingHour
+        : PRODUCTION_HOURS;
+    const startHour = cursor;
+    const availableHour = Math.max(0, PRODUCTION_HOURS - startHour + 1);
+    const plannedWorkingHour = Math.min(availableHour, targetWorkingHour);
+    // Jam blok dihitung bulat ke atas agar JK pecahan tetap mendapat slot jam.
+    const blockHour = Math.max(
+      0,
+      Math.min(availableHour, Math.ceil(targetWorkingHour)),
+    );
+
+    cursor = startHour + blockHour;
+
+    return { target, startHour, plannedWorkingHour };
+  });
+
+  return schedule.map(({ target, startHour, plannedWorkingHour }, index) => {
     const hourlyTarget =
       target.totalWorkingHour > 0 ? target.target / target.totalWorkingHour : 0;
     const targetWorkingHour =
       target.totalWorkingHour > 0 ? target.totalWorkingHour : PRODUCTION_HOURS;
-    const plannedWorkingHour = Math.min(PRODUCTION_HOURS, targetWorkingHour);
-    // Run target-only selalu mulai dari jam 1, jadi jam berjalan saat ini
-    // adalah elapsed hour-nya.
-    const elapsedHour = Math.max(0, Math.min(currentHour, PRODUCTION_HOURS));
-    const workingHour = Math.min(elapsedHour, targetWorkingHour);
+    const nextStartHour = schedule[index + 1]?.startHour;
+    const endHour =
+      nextStartHour !== undefined
+        ? Math.min(PRODUCTION_HOURS, nextStartHour - 1)
+        : PRODUCTION_HOURS;
     const hours: StyleHour[] = Array.from(
-      { length: PRODUCTION_HOURS },
-      (_, index) => ({
-        hour: index + 1,
+      { length: Math.max(0, endHour - startHour + 1) },
+      (_, hourIndex) => ({
+        hour: startHour + hourIndex,
         output: 0,
         repair: 0,
         reject: 0,
         hasData: false,
-        expected: index < plannedWorkingHour,
+        expected: hourIndex < plannedWorkingHour,
       }),
     );
+    const elapsedHour = Math.max(
+      0,
+      Math.min(currentHour, PRODUCTION_HOURS) - startHour + 1,
+    );
+    const workingHour = Math.min(elapsedHour, targetWorkingHour);
 
     return {
       id: `${target.line}-${target.date}-${target.shift}-${target.style}-${target.parts || 'no-part'}`,
@@ -228,8 +309,8 @@ function buildTargetOnlyRuns_(
       parts: target.parts,
       operator: target.operator,
       moldings: target.moldings,
-      startHour: 1,
-      endHour: PRODUCTION_HOURS,
+      startHour,
+      endHour,
       hourlyTarget,
       totalTarget: useFullTarget ? target.target : hourlyTarget * workingHour,
       totalOutput: 0,

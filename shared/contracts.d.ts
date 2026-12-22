@@ -26,7 +26,10 @@ export type StyleRun = {
   moldings: MoldingItem[];
   /** Jam paling awal dari seluruh segmen run. */
   startHour: number;
-  /** Jam paling akhir dari seluruh segmen run. */
+  /**
+   * Jam paling akhir dari seluruh segmen run. Untuk target-only tanpa sisa
+   * jam, `hours` kosong dan `endHour < startHour`.
+   */
   endHour: number;
   hourlyTarget: number;
   totalTarget: number;
