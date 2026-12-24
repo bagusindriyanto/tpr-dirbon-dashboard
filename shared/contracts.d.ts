@@ -56,6 +56,13 @@ export type Output = {
   shift: Shift;
   /** Jam produksi berjalan untuk line ini pada tanggal/shift tersebut. */
   currentHour: number;
+  /** Waktu perubahan jam (`Waktu Perpindahan`), format dd/MM/yyyy HH:mm:ss. */
+  hourChangedAt: string;
+  /**
+   * Sisa toleransi (ms) sejak `Waktu Perpindahan`. Selama nilainya > 0, jam
+   * terbaru (`currentHour`) belum dianggap wajib diisi. 0 berarti langsung siap.
+   */
+  alertDelayMs: number;
   performance: number;
   data: StyleRun[];
   produksi: number;

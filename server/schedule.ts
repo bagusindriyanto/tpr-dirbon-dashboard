@@ -9,6 +9,19 @@ function resolveShiftAt_(timestamp: Date): Shift {
   return currentMinute >= lowerLimit && currentMinute < upperLimit ? '1' : '2';
 }
 
+function parseHourChangedAt_(
+  value: CellValue,
+): Pick<LineSchedule, 'hourChangedAt' | 'hourChangedAtTime'> {
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    return { hourChangedAt: '', hourChangedAtTime: 0 };
+  }
+
+  return {
+    hourChangedAt: formatCellDateTime_(value),
+    hourChangedAtTime: value.getTime(),
+  };
+}
+
 function parseLineSchedules_(data: CellValue[][]): LineSchedule[] {
   if (data.length < 2) return [];
 
@@ -46,7 +59,18 @@ function parseLineSchedules_(data: CellValue[][]): LineSchedule[] {
       continue;
     }
 
-    schedules.push({ date, shift, line, currentHour });
+    const { hourChangedAt, hourChangedAtTime } = parseHourChangedAt_(
+      row[columns.hourChangedAt],
+    );
+
+    schedules.push({
+      date,
+      shift,
+      line,
+      currentHour,
+      hourChangedAt,
+      hourChangedAtTime,
+    });
   }
 
   return schedules;
@@ -64,7 +88,7 @@ function resolveAutoSchedule_(
 ): {
   date: string;
   shift: Shift;
-  currentHoursByLine: Map<string, number>;
+  lineSchedules: Map<string, LineScheduleState>;
 } {
   if (schedules.length === 0) {
     throw new Error(
@@ -81,19 +105,23 @@ function resolveAutoSchedule_(
     if (entry.date > date) date = entry.date;
   }
 
-  const currentHoursByLine = new Map<string, number>();
+  const lineSchedules = new Map<string, LineScheduleState>();
 
   // Jika baris untuk shift aktif belum ada, jangan memakai jam shift lain.
   // Semua line dianggap belum masuk jam produksi sampai datanya tersedia.
   if (shiftSchedules.length === 0) {
-    return { date, shift, currentHoursByLine };
+    return { date, shift, lineSchedules };
   }
 
   for (const entry of shiftSchedules) {
     if (entry.date === date) {
-      currentHoursByLine.set(entry.line, entry.currentHour);
+      lineSchedules.set(entry.line, {
+        currentHour: entry.currentHour,
+        hourChangedAt: entry.hourChangedAt,
+        hourChangedAtTime: entry.hourChangedAtTime,
+      });
     }
   }
 
-  return { date, shift, currentHoursByLine };
+  return { date, shift, lineSchedules };
 }

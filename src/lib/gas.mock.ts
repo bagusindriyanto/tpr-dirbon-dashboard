@@ -8,6 +8,17 @@ import { createMockOutput } from '@/mocks/output';
 import { createMockProblems } from '@/mocks/problem';
 import { getProductionHour } from './shift';
 
+const MOCK_ALERT_TOLERANCE_MS = 30 * 60 * 1000;
+
+function formatDateTime(value: Date): string {
+  const pad = (part: number) => String(part).padStart(2, '0');
+
+  return [
+    `${pad(value.getDate())}/${pad(value.getMonth() + 1)}/${value.getFullYear()}`,
+    `${pad(value.getHours())}:${pad(value.getMinutes())}:${pad(value.getSeconds())}`,
+  ].join(' ');
+}
+
 function getShiftFromTimestamp(timestampTime: number): Shift {
   const hour = new Date(timestampTime).getHours();
   return hour >= 6 && hour < 19 ? '1' : '2';
@@ -28,6 +39,23 @@ function getMockSchedule(now = new Date()): ScheduleSnapshot {
   };
 }
 
+function getMockAlertState(now: Date, lineIndex: number) {
+  if (lineIndex % 4 !== 0) {
+    return { hourChangedAt: '', alertDelayMs: 0 };
+  }
+
+  const hourChangedAt = new Date(now);
+  hourChangedAt.setMinutes(0, 0, 0);
+
+  return {
+    hourChangedAt: formatDateTime(hourChangedAt),
+    alertDelayMs: Math.max(
+      0,
+      hourChangedAt.getTime() + MOCK_ALERT_TOLERANCE_MS - now.getTime(),
+    ),
+  };
+}
+
 export const gasMock: GasFunctions = {
   getData: (filter) => {
     const date = filter?.date;
@@ -37,6 +65,16 @@ export const gasMock: GasFunctions = {
     const baseHour = getProductionHour(now, schedule.currentShift);
     const currentHourForLine = (index: number) =>
       Math.max(0, baseHour - (index % 3));
+    const createLineOutput = (line: string, index: number) => {
+      const { hourChangedAt, alertDelayMs } = getMockAlertState(now, index);
+
+      return createMockOutput(
+        line,
+        currentHourForLine(index),
+        hourChangedAt,
+        alertDelayMs,
+      );
+    };
     const filterByShift = (items: Output[]) =>
       shift ? items.filter((item) => item.shift === shift) : items;
 
@@ -56,12 +94,12 @@ export const gasMock: GasFunctions = {
       outputs: {
         tpr: filterByShift(
           Array.from({ length: 20 }, (_, i) =>
-            createMockOutput(`T${i + 1}`, currentHourForLine(i)),
+            createLineOutput(`T${i + 1}`, i),
           ),
         ),
         dirbon: filterByShift(
           Array.from({ length: 5 }, (_, i) =>
-            createMockOutput(`D${i + 1}`, currentHourForLine(i)),
+            createLineOutput(`D${i + 1}`, i),
           ),
         ),
       },

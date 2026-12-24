@@ -3,6 +3,7 @@ const SCHEDULE_COLUMN_ALIASES = {
   shift: ['shift'],
   line: ['line'],
   currentHour: ['jam ke'],
+  hourChangedAt: ['waktu perpindahan'],
 } as const;
 
 const ACTUAL_COLUMN_ALIASES = {

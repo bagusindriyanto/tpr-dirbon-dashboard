@@ -6,7 +6,7 @@ import {
 } from '@/lib/alertSound';
 import { findMissingOutputs } from '@/lib/missingOutput';
 // import { cn } from '@/lib/utils';
-import type { GetDataFilter, Shift } from '@/types/output';
+import type { GetDataFilter, Output, Shift } from '@/types/output';
 import {
   AlertTriangleIcon,
   ChevronLeftIcon,
@@ -123,6 +123,31 @@ export default function MissingOutputAlert({
   const [page, setPage] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [readyByLine, setReadyByLine] = useState<Record<string, string>>({});
+
+  // Toleransi mengikuti `Waktu Perpindahan` masing-masing line. Server mengirim
+  // sisa waktunya agar penjadwalan tidak bergantung pada jam browser.
+  useEffect(() => {
+    if (!isLive || !data) return;
+
+    const timers = [...data.outputs.tpr, ...data.outputs.dirbon]
+      .filter(
+        (output) => output.alertDelayMs > 0 && output.hourChangedAt !== '',
+      )
+      .map((output) =>
+        window.setTimeout(() => {
+          setReadyByLine((previous) =>
+            previous[output.line] === output.hourChangedAt
+              ? previous
+              : { ...previous, [output.line]: output.hourChangedAt },
+          );
+        }, output.alertDelayMs),
+      );
+
+    return () => {
+      for (const timer of timers) window.clearTimeout(timer);
+    };
+  }, [data, isLive]);
 
   // Alert mengikuti jam berjalan masing-masing line dari sheet `Jam Ke`.
   // Satu item = satu style pada satu line. Line dengan banyak style dipecah
@@ -133,6 +158,12 @@ export default function MissingOutputAlert({
     const schedule = data?.schedule ?? null;
 
     if (!schedule) return [];
+
+    // Selama toleransi berjalan, jam terbaru line belum dianggap wajib diisi.
+    // Jam-jam sebelumnya yang masih kosong tetap ditampilkan.
+    const isLineReady = (output: Output) =>
+      output.alertDelayMs <= 0 ||
+      readyByLine[output.line] === output.hourChangedAt;
 
     // Problem pada line + shift + jam yang sama juga dianggap sudah terisi.
     // Hanya problem dengan tanggal produksi berjalan yang dipakai agar problem
@@ -145,8 +176,18 @@ export default function MissingOutputAlert({
     );
 
     const missing = [
-      ...findMissingOutputs(data?.outputs.tpr ?? [], 'tpr', schedule),
-      ...findMissingOutputs(data?.outputs.dirbon ?? [], 'dirbon', schedule),
+      ...findMissingOutputs(
+        data?.outputs.tpr ?? [],
+        'tpr',
+        schedule,
+        isLineReady,
+      ),
+      ...findMissingOutputs(
+        data?.outputs.dirbon ?? [],
+        'dirbon',
+        schedule,
+        isLineReady,
+      ),
     ];
 
     return missing.flatMap((entry) => {
@@ -183,7 +224,7 @@ export default function MissingOutputAlert({
         }),
       );
     });
-  }, [data, isLive]);
+  }, [data, isLive, readyByLine]);
 
   const itemsKey = useMemo(
     () =>
@@ -388,7 +429,7 @@ export default function MissingOutputAlert({
           )}
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Jam di atas sudah selesai menurut jadwal line.{' '}
+            Jam di atas sudah melewati toleransi.{' '}
             <strong className="font-semibold text-foreground">
               Mohon untuk segera mengisi output atau problem agar popup segera
               tertutup.

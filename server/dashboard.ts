@@ -1,3 +1,5 @@
+const ALERT_TOLERANCE_MS = 30 * 60 * 1000;
+
 function getData(
   filter: GetDataFilter = {},
 ): ReturnType<GasFunctions['getData']> {
@@ -33,8 +35,9 @@ function getData(
   }
 
   // Jadwal hanya dipakai saat tanggal dan shift sama-sama otomatis.
+  const now = new Date();
   const schedule = scheduleSheet
-    ? resolveAutoSchedule_(readLineSchedules_(scheduleSheet), new Date())
+    ? resolveAutoSchedule_(readLineSchedules_(scheduleSheet), now)
     : null;
   const autoDate = schedule ? schedule.date : '';
   // Kirim snapshot yang sama ke frontend agar tanggal/shift aktif tidak
@@ -185,9 +188,20 @@ function getData(
         (targetPartKeys.has(row.targetKey) ||
           targetStyleKeys.has(row.targetKey)),
     );
+    const lineSchedule = schedule?.lineSchedules.get(line);
     const currentHour = schedule
-      ? (schedule.currentHoursByLine.get(line) ?? 0)
+      ? (lineSchedule?.currentHour ?? 0)
       : targetActualRows.reduce((max, row) => Math.max(max, row.hour), 0);
+    const hourChangedAt = lineSchedule?.hourChangedAt ?? '';
+    const alertDelayMs =
+      lineSchedule && lineSchedule.hourChangedAtTime > 0
+        ? Math.max(
+            0,
+            lineSchedule.hourChangedAtTime +
+              ALERT_TOLERANCE_MS -
+              now.getTime(),
+          )
+        : 0;
     const actualRuns =
       targetActualRows.length > 0
         ? buildStyleRuns_(targetActualRows, currentHour, !isAuto)
@@ -271,6 +285,8 @@ function getData(
       line,
       shift: targets[0].shift,
       currentHour,
+      hourChangedAt,
+      alertDelayMs,
       performance: totalTarget > 0 ? totalOutput / totalTarget : 0,
       data: runs,
       produksi: lineProblems.some((problem) => problem.pic === 'Produksi')

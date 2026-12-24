@@ -16,15 +16,18 @@ export type MissingOutput = {
 };
 
 /**
- * Kumpulkan jam produksi yang belum memiliki input. Jam harus sudah selesai
- * menurut sheet `Jam Ke` line (`hour <= currentHour`) dan masih termasuk
- * rencana kerja run (`expected !== false`). Jam dengan output 0 yang memang
- * diisi tidak dianggap hilang karena `hasData` bernilai true.
+ * Kumpulkan jam produksi yang belum memiliki input. Jam dicek sampai
+ * `currentHour` line dari sheet `Jam Ke`, kecuali saat toleransi line masih
+ * berjalan: jam terbaru (`currentHour`) ditahan dan hanya jam sebelumnya yang
+ * dicek. Jam harus masih termasuk rencana kerja run (`expected !== false`).
+ * Jam dengan output 0 yang memang diisi tidak dianggap hilang karena `hasData`
+ * bernilai true.
  */
 export function findMissingOutputs(
   outputs: Output[],
   section: MissingOutputSection,
   schedule: Pick<ScheduleSnapshot, 'currentShift'> | null,
+  isLineReady: (output: Output) => boolean = () => true,
 ): MissingOutput[] {
   if (!schedule) return [];
 
@@ -33,7 +36,9 @@ export function findMissingOutputs(
   return outputs
     .filter((output) => output.shift === shift)
     .map((output) => {
-      const currentHour = output.currentHour;
+      const currentHour = isLineReady(output)
+        ? output.currentHour
+        : Math.max(0, output.currentHour - 1);
       const hours =
         currentHour <= 0
           ? []
