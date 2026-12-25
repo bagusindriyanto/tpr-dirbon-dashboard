@@ -5,6 +5,7 @@ import {
   unlockAlertSound,
 } from '@/lib/alertSound';
 import { findMissingOutputs } from '@/lib/missingOutput';
+import { findEmptyOutputSections } from '@/lib/missingTarget';
 // import { cn } from '@/lib/utils';
 import type { GetDataFilter, Output, Shift } from '@/types/output';
 import {
@@ -124,6 +125,14 @@ export default function MissingOutputAlert({
   const [isPaused, setIsPaused] = useState(false);
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
   const [readyByLine, setReadyByLine] = useState<Record<string, string>>({});
+  const schedule = data?.schedule ?? null;
+
+  // Output hanya terbentuk dari target. Section yang array output-nya kosong
+  // berarti target section tersebut belum terisi untuk tanggal/shift aktif.
+  const emptySections = useMemo(() => {
+    if (!isLive || !schedule || !data) return [];
+    return findEmptyOutputSections(data.outputs);
+  }, [data, isLive, schedule]);
 
   // Toleransi mengikuti `Waktu Perpindahan` masing-masing line. Server mengirim
   // sisa waktunya agar penjadwalan tidak bergantung pada jam browser.
@@ -154,8 +163,6 @@ export default function MissingOutputAlert({
   // agar tidak memaksa dialog memanjang ke bawah.
   const items = useMemo(() => {
     if (!isLive) return [];
-
-    const schedule = data?.schedule ?? null;
 
     if (!schedule) return [];
 
@@ -224,7 +231,7 @@ export default function MissingOutputAlert({
         }),
       );
     });
-  }, [data, isLive, readyByLine]);
+  }, [data, isLive, readyByLine, schedule]);
 
   const itemsKey = useMemo(
     () =>
@@ -237,10 +244,19 @@ export default function MissingOutputAlert({
     [items],
   );
 
-  // Setelah semua output terisi, izinkan alert muncul lagi untuk kasus baru.
+  const targetKey =
+    emptySections.length > 0 && schedule
+      ? `target|${schedule.date}|${schedule.currentShift}|${emptySections.join(',')}`
+      : '';
+  const hasTargetEmpty = emptySections.length > 0;
+  const hasOutputMissing = items.length > 0;
+  const hasAlert = hasTargetEmpty || hasOutputMissing;
+  const alertKey = [targetKey, itemsKey].filter(Boolean).join(';');
+
+  // Setelah semua data terisi, izinkan alert muncul lagi untuk kasus baru.
   // Penyesuaian state saat render ini aman karena hanya terjadi satu kali
   // ketika daftar berubah menjadi kosong.
-  if (items.length === 0 && dismissedKey !== null) {
+  if (!hasAlert && dismissedKey !== null) {
     setDismissedKey(null);
   }
 
@@ -248,8 +264,8 @@ export default function MissingOutputAlert({
     isLive &&
     !isPending &&
     !isError &&
-    items.length > 0 &&
-    itemsKey !== dismissedKey;
+    hasAlert &&
+    alertKey !== dismissedKey;
 
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(page, pageCount - 1);
@@ -265,6 +281,25 @@ export default function MissingOutputAlert({
 
   const lineCount = new Set(items.map(itemKey)).size;
   const hourCount = items.reduce((sum, item) => sum + item.hours.length, 0);
+  const targetSummary = emptySections
+    .map((section) => (section === 'tpr' ? 'TPR' : 'Dirbon'))
+    .join(' & ');
+  const dialogTitle =
+    hasTargetEmpty && hasOutputMissing
+      ? 'Data belum lengkap'
+      : hasTargetEmpty
+        ? 'Target belum diinput'
+        : 'Output belum diinput';
+  const dialogDescription =
+    hasTargetEmpty && hasOutputMissing
+      ? `${targetSummary} tanpa target · ${lineCount} line · ${hourCount} jam kosong`
+      : hasTargetEmpty
+        ? `Target ${targetSummary} belum diisi${
+            schedule
+              ? ` · ${schedule.date} · Shift ${SHIFT_NAME[schedule.currentShift]}`
+              : ''
+          }`
+        : `${lineCount} line · ${hourCount} jam kosong`;
 
   useEffect(() => {
     if (!open || pageCount <= 1 || isPaused) return;
@@ -325,10 +360,10 @@ export default function MissingOutputAlert({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) setDismissedKey(itemsKey);
+        if (!next) setDismissedKey(alertKey);
       }}
     >
-      {items.length > 0 && (
+      {hasAlert && (
         <AlertDialogContent
           className="border-destructive/40"
           onMouseEnter={() => setIsPaused(true)}
@@ -338,13 +373,35 @@ export default function MissingOutputAlert({
             <AlertDialogMedia className="bg-destructive/10 text-destructive">
               <AlertTriangleIcon />
             </AlertDialogMedia>
-            <AlertDialogTitle>Output belum diinput</AlertDialogTitle>
+            <AlertDialogTitle>{dialogTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              {lineCount} line · {hourCount} jam kosong
+              {dialogDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="flex max-h-[65vh] flex-col gap-2 overflow-y-auto pr-1">
+            {emptySections.map((section) => (
+              <section
+                key={`target-${section}`}
+                className="rounded-lg border border-destructive/20 bg-destructive/5 p-2.5"
+              >
+                <header className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-sm font-bold leading-none">
+                    {section === 'tpr' ? 'TPR' : 'Dirbon'}
+                  </span>
+                  <Badge variant="destructive">Target belum diisi</Badge>
+                  {schedule && (
+                    <span className="text-xs text-muted-foreground">
+                      Shift {SHIFT_NAME[schedule.currentShift]}
+                    </span>
+                  )}
+                </header>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Belum ada data target untuk section ini.
+                </p>
+              </section>
+            ))}
+
             {groups.map((group) => {
               const isContinued = continuedKey === group.key;
 
@@ -429,11 +486,26 @@ export default function MissingOutputAlert({
           )}
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Jam di atas sudah melewati toleransi.{' '}
-            <strong className="font-semibold text-foreground">
-              Mohon untuk segera mengisi output atau problem agar popup segera
-              tertutup.
-            </strong>
+            {hasTargetEmpty ? (
+              <>
+                {hasOutputMissing
+                  ? 'Target dan output di atas belum lengkap.'
+                  : 'Target di atas belum diisi.'}{' '}
+                <strong className="font-semibold text-foreground">
+                  {hasOutputMissing
+                    ? 'Mohon segera lengkapi target, lalu isi output atau problem agar popup segera tertutup.'
+                    : 'Mohon segera lengkapi data target agar popup segera tertutup.'}
+                </strong>
+              </>
+            ) : (
+              <>
+                Jam di atas sudah melewati toleransi.{' '}
+                <strong className="font-semibold text-foreground">
+                  Mohon untuk segera mengisi output atau problem agar popup
+                  segera tertutup.
+                </strong>
+              </>
+            )}
           </p>
 
           <AlertDialogFooter>
