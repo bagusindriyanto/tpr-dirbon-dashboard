@@ -25,7 +25,7 @@ import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import {
   Card,
-  // CardAction,
+  CardAction,
   CardContent,
   CardHeader,
   CardTitle,
@@ -341,12 +341,13 @@ export default function ProblemContent({ filter }: ProblemContentProps) {
   // const finishedCount = finishedProblems.length;
 
   return (
-    <Card size="sm" className="shadow-lg">
-      <CardHeader className="items-center">
-        <CardTitle className="font-bold group-data-[size=sm]/card:text-xl">
-          Daftar Problem
-        </CardTitle>
-        {/* <CardAction className="flex flex-wrap items-center justify-end gap-1.5 self-center">
+    <Tabs defaultValue="active">
+      <Card size="sm" className="shadow-lg">
+        <CardHeader className="items-center">
+          <CardTitle className="font-bold group-data-[size=sm]/card:text-xl">
+            Daftar Problem
+          </CardTitle>
+          {/* <CardAction className="flex flex-wrap items-center justify-end gap-1.5 self-center">
           <Badge className={STATUS_BADGE_CLASSES['Belum Proses']}>
             <CircleDashedIcon data-icon="inline-start" />
             Belum Proses:
@@ -363,42 +364,42 @@ export default function ProblemContent({ filter }: ProblemContentProps) {
             <span className="tabular-nums">{finishedCount}</span>
           </Badge>
         </CardAction> */}
-      </CardHeader>
+          <CardAction>
+            <TabsList>
+              <TabsTrigger value="active">
+                <ClockIcon className="size-4 text-amber-600 dark:text-warning 2xl:size-5" />
+                <span>Aktif</span>
+                <span
+                  className={cn(
+                    'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums 2xl:min-w-7 2xl:px-2 2xl:text-sm',
+                    activeProblems.length > 0
+                      ? 'bg-danger/15 text-red-700 dark:text-red-300'
+                      : 'bg-background text-muted-foreground',
+                  )}
+                >
+                  {activeProblems.length}
+                </span>
+              </TabsTrigger>
 
-      <CardContent className="2xl:px-6">
-        <Tabs defaultValue="active" className="w-full gap-3 2xl:gap-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 rounded-xl bg-muted p-1 sm:inline-flex sm:w-fit 2xl:p-1.5">
-            <TabsTrigger value="active">
-              <ClockIcon className="size-4 text-amber-600 dark:text-warning 2xl:size-5" />
-              <span>Aktif</span>
-              <span
-                className={cn(
-                  'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums 2xl:min-w-7 2xl:px-2 2xl:text-sm',
-                  activeProblems.length > 0
-                    ? 'bg-danger/15 text-red-700 dark:text-red-300'
-                    : 'bg-background text-muted-foreground',
-                )}
-              >
-                {activeProblems.length}
-              </span>
-            </TabsTrigger>
+              <TabsTrigger value="finished">
+                <CircleCheckIcon className="size-4 text-emerald-600 dark:text-success 2xl:size-5" />
+                <span>Selesai</span>
+                <span
+                  className={cn(
+                    'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums 2xl:min-w-7 2xl:px-2 2xl:text-sm',
+                    finishedProblems.length > 0
+                      ? 'bg-success/15 text-emerald-700 dark:text-success'
+                      : 'bg-background text-muted-foreground',
+                  )}
+                >
+                  {finishedProblems.length}
+                </span>
+              </TabsTrigger>
+            </TabsList>
+          </CardAction>
+        </CardHeader>
 
-            <TabsTrigger value="finished">
-              <CircleCheckIcon className="size-4 text-emerald-600 dark:text-success 2xl:size-5" />
-              <span>Selesai</span>
-              <span
-                className={cn(
-                  'inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums 2xl:min-w-7 2xl:px-2 2xl:text-sm',
-                  finishedProblems.length > 0
-                    ? 'bg-success/15 text-emerald-700 dark:text-success'
-                    : 'bg-background text-muted-foreground',
-                )}
-              >
-                {finishedProblems.length}
-              </span>
-            </TabsTrigger>
-          </TabsList>
-
+        <CardContent className="2xl:px-6">
           <TabsContent value="active">
             <ProblemListView
               problems={activeProblems}
@@ -420,8 +421,8 @@ export default function ProblemContent({ filter }: ProblemContentProps) {
               onRetry={() => refetch()}
             />
           </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </Tabs>
   );
 }
