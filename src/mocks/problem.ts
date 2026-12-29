@@ -12,7 +12,7 @@ const SHIFT_POOL = ['1', '2'] as const satisfies readonly Shift[];
 const STATUS_POOL = [
   'Dalam Proses',
   'Belum Proses',
-  'Finish Proses',
+  'Selesai',
 ] as const satisfies readonly ProblemStatus[];
 
 const PIC_POOL = [
@@ -90,7 +90,7 @@ function createMockProblem(id: number): Problem {
           ),
         );
   const finish =
-    status === 'Finish Proses' && start
+    status === 'Selesai' && start
       ? new Date(
           Math.min(
             now - minute,
@@ -121,8 +121,8 @@ export const createMockProblems = (count = 10): Problem[] => {
   );
 
   return problems.sort((a, b) => {
-    const aFinish = a.status === 'Finish Proses';
-    const bFinish = b.status === 'Finish Proses';
+    const aFinish = a.status === 'Selesai';
+    const bFinish = b.status === 'Selesai';
 
     if (aFinish !== bFinish) return aFinish ? 1 : -1;
     if (a.status !== b.status) return a.status.localeCompare(b.status);

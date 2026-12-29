@@ -143,7 +143,7 @@ function getData(
   const activeProblemsByLine = new Map<string, Problem[]>();
 
   for (const problem of problems) {
-    if (problem.status === 'Finish Proses') continue;
+    if (problem.status === 'Selesai') continue;
 
     const lineProblems = activeProblemsByLine.get(problem.line) ?? [];
     lineProblems.push(problem);
@@ -197,9 +197,7 @@ function getData(
       lineSchedule && lineSchedule.hourChangedAtTime > 0
         ? Math.max(
             0,
-            lineSchedule.hourChangedAtTime +
-              ALERT_TOLERANCE_MS -
-              now.getTime(),
+            lineSchedule.hourChangedAtTime + ALERT_TOLERANCE_MS - now.getTime(),
           )
         : 0;
     const actualRuns =

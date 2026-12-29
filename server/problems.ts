@@ -32,11 +32,11 @@ function readProblems_(filter: GetDataFilter = {}): Problem[] {
     if (!Number.isInteger(hour) || hour < 1 || hour > PRODUCTION_HOURS)
       return acc;
 
-    const status = !start
+    const status: ProblemStatus = !start
       ? 'Belum Proses'
       : !finish
         ? 'Dalam Proses'
-        : 'Finish Proses';
+        : 'Selesai';
     const elapsedTime = !finish ? 0 : now.getTime() - finish.getTime();
 
     if (date && problemDate !== date) return acc;
@@ -44,7 +44,7 @@ function readProblems_(filter: GetDataFilter = {}): Problem[] {
 
     if (
       !isHistorical &&
-      status === 'Finish Proses' &&
+      status === 'Selesai' &&
       elapsedTime > 24 * 60 * 60 * 1000
     )
       return acc;
@@ -68,12 +68,14 @@ function readProblems_(filter: GetDataFilter = {}): Problem[] {
   }, []);
 
   problems.sort((a, b) => {
-    const aFinish = a.status === 'Finish Proses';
-    const bFinish = b.status === 'Finish Proses';
+    const aFinish = a.status === 'Selesai';
+    const bFinish = b.status === 'Selesai';
 
     if (aFinish !== bFinish) return aFinish ? 1 : -1;
 
     if (a.status !== b.status) return a.status.localeCompare(b.status);
+
+    if (aFinish && bFinish) return b.timestampTime - a.timestampTime;
 
     return a.timestampTime - b.timestampTime;
   });

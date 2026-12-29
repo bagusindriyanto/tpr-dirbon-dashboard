@@ -98,7 +98,7 @@ export type Outstanding = {
 export type Section = 'tpr' | 'dirbon';
 export type Shift = '1' | '2';
 export type ProblemPIC = 'MT' | 'Produksi' | 'Trainer' | 'QC';
-export type ProblemStatus = 'Belum Proses' | 'Dalam Proses' | 'Finish Proses';
+export type ProblemStatus = 'Belum Proses' | 'Dalam Proses' | 'Selesai';
 
 export type GetDataFilter = {
   /** Tanggal awal shift dalam format yyyy-MM-dd. */
